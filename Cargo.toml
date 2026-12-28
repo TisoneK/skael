@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+    "packages/core",
+    "packages/adapters",
+    "packages/cli",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "MIT"
+authors = ["Skael contributors"]
+repository = "https://github.com/skaelhq/skael"
+
+[workspace.dependencies]
+skael-core = { path = "packages/core" }
+skael-adapters = { path = "packages/adapters" }
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }

@@ -1,0 +1,11 @@
+# Rust
+/target
+**/target
+
+# Node / Tauri UI
+node_modules
+dist
+build
+
+# OS
+.DS_Store

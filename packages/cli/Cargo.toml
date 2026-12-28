@@ -1,0 +1,18 @@
+[package]
+name = "skael"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Skael — cross-platform wireless auditing"
+
+[[bin]]
+name = "skael"
+path = "src/main.rs"
+
+[dependencies]
+skael-core.workspace = true
+skael-adapters.workspace = true
+anyhow.workspace = true
+clap = { version = "4", features = ["derive"] }
