@@ -9,6 +9,31 @@ follow [Semantic Versioning](https://semver.org/).
 ### Added
 - Engine core (`skael-core`): domain types, the `CaptureBackend` contract, the
   adapter capability model, and the `Scope` authorization gate.
+- Attack planner: decides what's possible against a target from the adapter's
+  real capabilities and the network's encryption — and refuses WPA3.
+- hashcat 22000 (`.hc22000`) export for PMKID and EAPOL captures.
+- Capture session that enforces scope and capability before it acts.
+- `skael plan`: evaluate the planner against a described target and adapter,
+  no radio required.
+- 802.11 / EAPOL-Key frame parser that lifts a PMKID (RSN KDE) from a captured
+  message 1 — shared by every capture backend, with radiotap handling.
+- 4-way handshake assembler: pairs EAPOL message 1 (ANONCE) with message 2
+  (MIC + crackable frame) on the replay counter and emits a `WPA*02` capture.
+- Beacon / probe-response parser that reads SSID, channel, encryption
+  (Open / WEP / WPA / WPA2 / WPA3 / transition) and Protected Management Frames
+  (802.11w) from the RSN element, and detects 802.1X (enterprise) networks.
+- Planner now refuses a deauth attack when the AP requires PMF, and still offers
+  the clientless PMKID and passive-handshake paths.
+- Planner refuses WPA-Enterprise (802.1X) targets as not PSK-crackable, instead
+  of treating them like a crackable WPA2-PSK network.
+- Capture validation: reports a capture's quality (PMKID, authorized, or weaker
+  M1+M2 "challenge" pair) and rejects one with no ESSID or key frame.
+- Capture store: keeps the best capture per access point (a weaker one never
+  displaces a stronger), persists to/from JSON, and exports a combined hc22000
+  file for hashcat.
+- `strongest_first` orders scan results by signal; the `scan` command uses it.
+- Windows test runbook under `docs/testing/windows/` for agents to run the build
+  and report results back into the repo.
 - Platform backends (`skael-adapters`): `nl80211` (Linux) and `npcap` (Windows)
   foundations.
 - `skael` command line with a `probe` command that reports adapter capability.

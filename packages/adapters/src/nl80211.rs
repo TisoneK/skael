@@ -2,7 +2,8 @@
 //! (monitor mode + injection, hardware permitting).
 
 use skael_core::capability::CapabilityReport;
-use skael_core::types::{Handshake, Target};
+use skael_core::handshake::Handshake;
+use skael_core::types::Target;
 use skael_core::{CaptureBackend, CaptureError};
 
 pub struct Nl80211Backend {

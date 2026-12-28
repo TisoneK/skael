@@ -11,7 +11,24 @@ pub struct Target {
     pub band: Band,
     pub signal_dbm: i16,
     pub encryption: Encryption,
+    pub pmf: Pmf,
+    /// 802.1X (RADIUS) network — authenticates with EAP, not a PSK, so handshake
+    /// capture and offline PSK cracking don't apply.
+    pub enterprise: bool,
     pub clients: u32,
+}
+
+/// Protected Management Frames (802.11w) as advertised by an AP. It decides
+/// whether a deauthentication can be forged to force a handshake.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Pmf {
+    /// Not advertised — deauth and disassoc frames can be forged.
+    #[default]
+    Disabled,
+    /// Capable but optional — unprotected clients may still be deauthable.
+    Capable,
+    /// Required — management frames are protected, so deauth won't work.
+    Required,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,21 +60,34 @@ impl Encryption {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum HandshakeKind {
-    /// Classic 4-way handshake (needs a connecting client, often a deauth).
-    FourWay,
-    /// Clientless PMKID (no deauth needed on many APs).
-    Pmkid,
+/// Order targets by signal, strongest first — the order to attack them in.
+pub fn strongest_first(targets: &mut [Target]) {
+    targets.sort_by_key(|t| std::cmp::Reverse(t.signal_dbm));
 }
 
-/// A captured credential artifact, ready for export to hashcat (mode 22000).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Handshake {
-    pub target_bssid: String,
-    pub kind: HandshakeKind,
-    /// Quality 0.0–1.0: is this a complete, crackable capture or a partial one?
-    pub quality: f32,
-    /// Path to the exported `.hc22000` file, once written.
-    pub hc22000_path: Option<String>,
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(signal_dbm: i16) -> Target {
+        Target {
+            bssid: "AA:BB:CC:DD:EE:FF".into(),
+            ssid: None,
+            channel: 6,
+            band: Band::TwoGhz,
+            signal_dbm,
+            encryption: Encryption::Wpa2,
+            pmf: Pmf::Disabled,
+            enterprise: false,
+            clients: 0,
+        }
+    }
+
+    #[test]
+    fn sorts_strongest_signal_first() {
+        let mut targets = vec![at(-70), at(-40), at(-85), at(-55)];
+        strongest_first(&mut targets);
+        let order: Vec<i16> = targets.iter().map(|t| t.signal_dbm).collect();
+        assert_eq!(order, vec![-40, -55, -70, -85]);
+    }
 }

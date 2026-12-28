@@ -12,6 +12,7 @@ name = "skael"
 path = "src/main.rs"
 
 [dependencies]
+skael-core.workspace = true
 skael-adapters.workspace = true
 anyhow.workspace = true
 clap = { version = "4", features = ["derive"] }

@@ -1,7 +1,8 @@
 //! The platform capture/injection backend trait.
 
 use crate::capability::CapabilityReport;
-use crate::types::{Handshake, Target};
+use crate::handshake::Handshake;
+use crate::types::Target;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CaptureError {

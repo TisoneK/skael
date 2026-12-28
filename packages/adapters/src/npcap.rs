@@ -3,7 +3,8 @@
 //! (deauth) are unavailable here — use the WSL2 path for full capability.
 
 use skael_core::capability::CapabilityReport;
-use skael_core::types::{Handshake, Target};
+use skael_core::handshake::Handshake;
+use skael_core::types::Target;
 use skael_core::{CaptureBackend, CaptureError};
 
 pub struct NpcapBackend {
@@ -52,7 +53,11 @@ impl CaptureBackend for NpcapBackend {
     }
 
     fn capture(&mut self, _target: &Target) -> Result<Handshake, CaptureError> {
-        // Capture-only: PMKID / passively observed handshakes, no deauth.
-        Err(CaptureError::Backend("capture not yet implemented".into()))
+        // Capture-only. The Windows shim reads frames from the Npcap "-wifi"
+        // device and passes each to `skael_core::frame::pmkid_from_radiotap`,
+        // attaching the target's ESSID. Only the device read is Windows-specific.
+        Err(CaptureError::Backend(
+            "npcap capture requires a Windows host".into(),
+        ))
     }
 }

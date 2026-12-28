@@ -51,6 +51,12 @@ cargo build
 cargo run -p skael -- probe
 ```
 
+See what Skael would do against a target — no adapter required:
+
+```bash
+cargo run -p skael -- plan --encryption wpa2 --inject --clients 2
+```
+
 ## Project
 
 - [Architecture](docs/ARCHITECTURE.md) — how Skael is built, and why

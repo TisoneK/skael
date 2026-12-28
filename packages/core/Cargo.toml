@@ -10,3 +10,4 @@ description = "The Skael engine: capability model, capture contract, and authori
 [dependencies]
 thiserror.workspace = true
 serde.workspace = true
+serde_json.workspace = true
