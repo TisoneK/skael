@@ -5,6 +5,15 @@ the scope gate, PMKID + 4-way handshake capture parsing, and hc22000 export.
 This document maps Skael against the mature wireless tools to find what's still
 missing, and orders it by what unblocks the most.
 
+## Direction: honest orchestrator (decided 2026-12-28)
+
+The radio layer is the hard 90%, and on Linux the mature tools already solve it.
+So Skael **orchestrates** them rather than reimplementing a Rust radio stack —
+see [`ORCHESTRATOR.md`](ORCHESTRATOR.md). The P0/P1 items below are now about
+*driving* `airmon-ng` / `airodump-ng` / `hcxdumptool` / `aireplay-ng` /
+`hashcat` through a testable `CommandRunner` seam, not raw `nl80211`. Toolchain
+discovery (`skael syscheck`) is the first piece, done.
+
 ## How Skael is positioned
 
 Skael deliberately differs from the incumbents, and the roadmap must not lose

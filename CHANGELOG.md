@@ -41,6 +41,15 @@ follow [Semantic Versioning](https://semver.org/).
   foundations.
 - `skael` command line with a `probe` command that reports adapter capability.
 
+- Honest orchestrator foundation (`skael-adapters::orchestrator`): Skael drives
+  the proven tools (`hcxdumptool`, the `aircrack-ng` suite, `hashcat`) instead
+  of reimplementing the radio stack. A `CommandRunner` seam (real `SystemRunner`
+  + a test fake) keeps all command-building and output-parsing logic unit-tested
+  without the tools installed or any Wi-Fi hardware. First capability: toolchain
+  discovery — `Orchestrator::dependencies()` reports which tools are present,
+  their versions, and what the workflow can do. See `docs/ORCHESTRATOR.md`.
+- `skael syscheck`: prints the installed toolchain and the workflow it enables.
+
 ### Fixed
 - Stub backends now return `CaptureError::NotImplemented` (prints the bare
   message) instead of `Unsupported` / `Backend`, which wrongly prefixed the

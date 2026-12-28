@@ -1,16 +1,23 @@
-//! Skael's platform capture backends.
+//! Skael's platform capture backends and the tool orchestrator.
 //!
-//! Each implements [`skael_core::CaptureBackend`]: `nl80211` on Linux (full
-//! capability) and `npcap` on Windows (capture-only). [`default_backend`]
-//! selects the right one for the host.
+//! The raw backends implement [`skael_core::CaptureBackend`]: `nl80211` on
+//! Linux and `npcap` on Windows; [`default_backend`] selects one for the host.
+//! The [`Orchestrator`] is the active direction (see `docs/ORCHESTRATOR.md`):
+//! rather than reimplement the radio stack, Skael drives the proven tools
+//! (`hcxdumptool`, the `aircrack-ng` suite, `hashcat`) and keeps the value in
+//! its own capability-aware layer. It starts with toolchain discovery.
 
 use skael_core::{CaptureBackend, CaptureError};
 
 mod nl80211;
 mod npcap;
+mod orchestrator;
 
 pub use nl80211::Nl80211Backend;
 pub use npcap::NpcapBackend;
+pub use orchestrator::{
+    CommandResult, CommandRunner, DependencyReport, Orchestrator, SystemRunner, Tool, ToolStatus,
+};
 
 /// Pick the best capture backend for the current platform.
 pub fn default_backend() -> Result<Box<dyn CaptureBackend>, CaptureError> {

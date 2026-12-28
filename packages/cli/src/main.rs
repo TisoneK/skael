@@ -2,7 +2,7 @@
 
 use anyhow::Result;
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use skael_adapters::default_backend;
+use skael_adapters::{default_backend, Orchestrator};
 use skael_core::{
     plan, strongest_first, Attack, Band, Blocked, CapabilityReport, Encryption, Pmf, Target,
 };
@@ -22,6 +22,8 @@ struct Cli {
 enum Command {
     /// Probe the current adapter's capabilities (run this first).
     Probe,
+    /// Report which external tools are installed and what the workflow can do.
+    Syscheck,
     /// Scan for nearby access points.
     Scan,
     /// Show what Skael could do against a described target — no adapter needed.
@@ -99,11 +101,61 @@ impl From<PmfArg> for Pmf {
 fn main() -> Result<()> {
     match Cli::parse().command {
         Command::Probe => probe(),
+        Command::Syscheck => {
+            syscheck();
+            Ok(())
+        }
         Command::Scan => scan(),
         Command::Plan(args) => {
             run_plan(args);
             Ok(())
         }
+    }
+}
+
+/// Report the installed toolchain and what the orchestrated workflow can do.
+fn syscheck() {
+    let report = Orchestrator::new().dependencies();
+
+    println!("Tools:");
+    for status in &report.tools {
+        let mark = if status.present { "✓" } else { "✗" };
+        let version = status
+            .version
+            .as_deref()
+            .map(|v| format!(" {v}"))
+            .unwrap_or_default();
+        println!(
+            "  {mark} {:<14}{version:<8} {}",
+            status.tool,
+            status.tool.purpose()
+        );
+    }
+
+    println!("\nWorkflow:");
+    for (ok, label) in [
+        (
+            report.can_manage_monitor(),
+            "monitor-mode control (airmon-ng)",
+        ),
+        (report.can_scan(), "scan / target discovery (airodump-ng)"),
+        (
+            report.can_capture(),
+            "capture PMKID + handshake (hcxdumptool + hcxpcapngtool)",
+        ),
+        (
+            report.can_deauth(),
+            "deauth to force a handshake (aireplay-ng)",
+        ),
+        (report.can_crack(), "crack (hashcat or aircrack-ng)"),
+    ] {
+        println!("  {} {label}", if ok { "•" } else { "✗" });
+    }
+
+    let missing = report.missing();
+    if !missing.is_empty() {
+        let names: Vec<&str> = missing.iter().map(|t| t.binary()).collect();
+        println!("\nMissing: {}", names.join(", "));
     }
 }
 
