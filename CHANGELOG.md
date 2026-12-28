@@ -62,6 +62,10 @@ follow [Semantic Versioning](https://semver.org/).
     without injection or when the AP requires PMF, before a frame is sent.
   - **Crack** via `hashcat -m 22000` (preferred) or `aircrack-ng`, parsing the
     recovered passphrase.
+- CLI commands driving the orchestrator: `skael monitor <iface>` (start/`--stop`
+  monitor mode), `skael scan <iface>`, `skael capture`, `skael deauth`
+  (`--inject` / `--pmf`, honestly gated), and `skael crack`. `skael scan` no
+  longer hits the stub backend.
 
 ### Fixed
 - Stub backends now return `CaptureError::NotImplemented` (prints the bare

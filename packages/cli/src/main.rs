@@ -24,8 +24,16 @@ enum Command {
     Probe,
     /// Report which external tools are installed and what the workflow can do.
     Syscheck,
-    /// Scan for nearby access points.
-    Scan,
+    /// Put an interface into (or out of) monitor mode via airmon-ng.
+    Monitor(MonitorArgs),
+    /// Scan for nearby access points (needs an interface in monitor mode).
+    Scan(ScanArgs),
+    /// Capture PMKID + handshake from one AP (hcxdumptool → hc22000).
+    Capture(CaptureArgs),
+    /// Deauthenticate clients to force a handshake — gated on injection + PMF.
+    Deauth(DeauthArgs),
+    /// Crack a captured hc22000 file with a wordlist (hashcat / aircrack-ng).
+    Crack(CrackArgs),
     /// Show what Skael could do against a described target — no adapter needed.
     Plan(PlanArgs),
 }
@@ -56,6 +64,71 @@ struct PlanArgs {
     /// The adapter can inject packets.
     #[arg(long)]
     inject: bool,
+}
+
+#[derive(Args)]
+struct MonitorArgs {
+    /// The wireless interface to switch (e.g. wlan0).
+    iface: String,
+    /// Stop monitor mode on this (monitor) interface instead of starting it.
+    #[arg(long)]
+    stop: bool,
+    /// First kill processes (NetworkManager, wpa_supplicant) that interfere.
+    #[arg(long)]
+    kill: bool,
+}
+
+#[derive(Args)]
+struct ScanArgs {
+    /// Interface already in monitor mode (see `skael monitor`).
+    iface: String,
+    /// Seconds to scan.
+    #[arg(long, default_value_t = 15)]
+    seconds: u64,
+}
+
+#[derive(Args)]
+struct CaptureArgs {
+    /// Interface in monitor mode.
+    iface: String,
+    /// Target BSSID.
+    #[arg(long)]
+    bssid: String,
+    /// Target channel.
+    #[arg(long)]
+    channel: u16,
+    /// Seconds to capture before giving up.
+    #[arg(long, default_value_t = 60)]
+    seconds: u64,
+}
+
+#[derive(Args)]
+struct DeauthArgs {
+    /// Interface in monitor mode.
+    iface: String,
+    /// Target BSSID.
+    #[arg(long)]
+    bssid: String,
+    /// A specific client to deauth; omit to broadcast.
+    #[arg(long)]
+    client: Option<String>,
+    /// Number of deauth frames to send.
+    #[arg(long, default_value_t = 5)]
+    count: u32,
+    /// Assert the adapter can inject (the gate refuses deauth otherwise).
+    #[arg(long)]
+    inject: bool,
+    /// The AP's Protected Management Frames (802.11w) status.
+    #[arg(long, value_enum, default_value = "disabled")]
+    pmf: PmfArg,
+}
+
+#[derive(Args)]
+struct CrackArgs {
+    /// Path to the hc22000 hash file.
+    hashfile: String,
+    /// Path to the wordlist.
+    wordlist: String,
 }
 
 #[derive(Copy, Clone, ValueEnum)]
@@ -105,7 +178,11 @@ fn main() -> Result<()> {
             syscheck();
             Ok(())
         }
-        Command::Scan => scan(),
+        Command::Monitor(args) => monitor(args),
+        Command::Scan(args) => scan(args),
+        Command::Capture(args) => capture(args),
+        Command::Deauth(args) => deauth(args),
+        Command::Crack(args) => crack(args),
         Command::Plan(args) => {
             run_plan(args);
             Ok(())
@@ -180,26 +257,122 @@ fn probe() -> Result<()> {
     Ok(())
 }
 
-fn scan() -> Result<()> {
-    match default_backend() {
-        Ok(mut backend) => match backend.scan() {
-            Ok(targets) if targets.is_empty() => println!("no access points found"),
-            Ok(mut targets) => {
-                strongest_first(&mut targets);
-                for t in targets {
-                    println!(
-                        "{}  {:<20} ch{:<3} {:?}  {} dBm",
-                        t.bssid,
-                        t.ssid.as_deref().unwrap_or("<hidden>"),
-                        t.channel,
-                        t.encryption,
-                        t.signal_dbm
-                    );
-                }
+fn monitor(args: MonitorArgs) -> Result<()> {
+    let orch = Orchestrator::new();
+    if args.stop {
+        match orch.stop_monitor(&args.iface) {
+            Ok(()) => println!("monitor mode stopped on {}", args.iface),
+            Err(e) => println!("monitor stop: {e}"),
+        }
+        return Ok(());
+    }
+    if args.kill {
+        if let Err(e) = orch.check_kill() {
+            println!("check kill: {e}");
+        }
+    }
+    match orch.start_monitor(&args.iface) {
+        Ok(mon) => {
+            println!("monitor mode enabled: {mon}");
+            println!("next: skael scan {mon}");
+        }
+        Err(e) => println!("monitor start: {e}"),
+    }
+    Ok(())
+}
+
+fn scan(args: ScanArgs) -> Result<()> {
+    let orch = Orchestrator::new();
+    match orch.scan(&args.iface, args.seconds) {
+        Ok(targets) if targets.is_empty() => println!("no access points found"),
+        Ok(mut targets) => {
+            strongest_first(&mut targets);
+            for t in targets {
+                println!(
+                    "{}  {:<20} ch{:<3} {:?}  {} dBm  {} client(s)",
+                    t.bssid,
+                    t.ssid.as_deref().unwrap_or("<hidden>"),
+                    t.channel,
+                    t.encryption,
+                    t.signal_dbm,
+                    t.clients
+                );
             }
-            Err(e) => println!("scan: {e}"),
-        },
-        Err(e) => println!("no capture backend for this platform: {e}"),
+        }
+        Err(e) => println!("scan: {e}"),
+    }
+    Ok(())
+}
+
+fn capture(args: CaptureArgs) -> Result<()> {
+    let orch = Orchestrator::new();
+    let target = Target {
+        bssid: args.bssid,
+        ssid: None,
+        channel: args.channel,
+        band: Band::TwoGhz,
+        signal_dbm: 0,
+        encryption: Encryption::Wpa2,
+        pmf: Pmf::Disabled,
+        enterprise: false,
+        clients: 0,
+    };
+    match orch.capture(&target, &args.iface, args.seconds) {
+        Ok((path, summary)) => {
+            println!(
+                "captured {} PMKID(s), {} EAPOL pair(s)",
+                summary.pmkids, summary.eapol_pairs
+            );
+            if summary.is_empty() {
+                println!("nothing usable captured — no PMKID or handshake");
+            } else {
+                println!("hash file: {path}");
+            }
+        }
+        Err(e) => println!("capture: {e}"),
+    }
+    Ok(())
+}
+
+fn deauth(args: DeauthArgs) -> Result<()> {
+    let orch = Orchestrator::new();
+    let target = Target {
+        bssid: args.bssid,
+        ssid: None,
+        channel: 0,
+        band: Band::TwoGhz,
+        signal_dbm: 0,
+        encryption: Encryption::Wpa2,
+        pmf: args.pmf.into(),
+        enterprise: false,
+        clients: 0,
+    };
+    let cap = CapabilityReport {
+        adapter: "cli".into(),
+        driver: None,
+        monitor_mode: true,
+        injection: args.inject,
+        channel_hopping: true,
+    };
+    match orch.deauth(
+        &target,
+        &cap,
+        &args.iface,
+        args.client.as_deref(),
+        args.count,
+    ) {
+        Ok(()) => println!("sent {} deauth frame(s) to {}", args.count, target.bssid),
+        Err(e) => println!("deauth: {e}"),
+    }
+    Ok(())
+}
+
+fn crack(args: CrackArgs) -> Result<()> {
+    let orch = Orchestrator::new();
+    match orch.crack(&args.hashfile, &args.wordlist) {
+        Ok(Some(key)) => println!("KEY FOUND: {key}"),
+        Ok(None) => println!("not cracked — passphrase not in the wordlist"),
+        Err(e) => println!("crack: {e}"),
     }
     Ok(())
 }

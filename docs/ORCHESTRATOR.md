@@ -65,9 +65,13 @@ builder + output parser behind the `CommandRunner` seam, fake-runner tested:
   and parses the recovered passphrase.
 
 The process/file glue (spawning, temp files) needs root + a radio and is not
-unit-tested; the logic it wraps is. Still open: wiring these into the CLI/UI
-(`skael scan`/`capture`/`crack` currently stop at the stub backends), and the
-real on-hardware shakedown.
+unit-tested; the logic it wraps is.
+
+The workflow is wired into the CLI: `skael monitor`, `skael scan`, `skael
+capture`, `skael deauth` (gated on `--inject` + `--pmf`), and `skael crack` all
+drive the orchestrator. Still open: the real on-hardware shakedown, and a
+guided end-to-end flow (scan → pick → capture → crack) rather than discrete
+commands.
 
 ## Platform note
 
