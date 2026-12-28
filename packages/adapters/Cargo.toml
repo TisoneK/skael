@@ -9,3 +9,4 @@ description = "Skael's wireless capture backends for Linux and Windows"
 
 [dependencies]
 skael-core.workspace = true
+thiserror.workspace = true

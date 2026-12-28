@@ -16,7 +16,8 @@ mod orchestrator;
 pub use nl80211::Nl80211Backend;
 pub use npcap::NpcapBackend;
 pub use orchestrator::{
-    CommandResult, CommandRunner, DependencyReport, Orchestrator, SystemRunner, Tool, ToolStatus,
+    CaptureSummary, CommandResult, CommandRunner, DependencyReport, Orchestrator,
+    OrchestratorError, SystemRunner, Tool, ToolStatus,
 };
 
 /// Pick the best capture backend for the current platform.

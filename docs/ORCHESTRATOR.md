@@ -49,16 +49,25 @@ the world.
 
 ## Status
 
-- **Done:** toolchain discovery — `Orchestrator::dependencies()` probes which
-  tools are installed, reads versions, and reports what the workflow can do.
-  Exposed as `skael syscheck`. Fully fake-runner tested.
-- **Next (in order):**
-  1. **Monitor + scan** — `airmon-ng start`, then parse `airodump-ng` CSV into
-     `Target`s (pure parser, fake-tested).
-  2. **Capture** — build the `hcxdumptool` command, run it, convert with
-     `hcxpcapngtool`, feed the existing `frame`/`store` logic.
-  3. **Deauth** — `aireplay-ng`, gated by the planner (injection + PMF).
-  4. **Crack** — invoke `hashcat -m 22000` / `aircrack-ng`, parse the result.
+**Done** — toolchain discovery plus the full workflow, every step an argv
+builder + output parser behind the `CommandRunner` seam, fake-runner tested:
+
+- **Toolchain discovery** — `Orchestrator::dependencies()` / `skael syscheck`.
+- **Monitor mode** — `start_monitor` / `stop_monitor` / `check_kill` over
+  `airmon-ng`, parsing the created monitor interface from its output.
+- **Scan** — `scan()` runs `airodump-ng` (bounded by `timeout`) and
+  `parse_airodump_csv` turns the CSV into `Target`s.
+- **Capture** — `capture()` drives `hcxdumptool` → `hcxpcapngtool`, returning a
+  `CaptureSummary` (PMKID + EAPOL-pair counts).
+- **Deauth** — `deauth()` over `aireplay-ng`, gated like the planner (refused
+  without injection or against PMF-required).
+- **Crack** — `crack()` prefers `hashcat -m 22000`, falls back to `aircrack-ng`,
+  and parses the recovered passphrase.
+
+The process/file glue (spawning, temp files) needs root + a radio and is not
+unit-tested; the logic it wraps is. Still open: wiring these into the CLI/UI
+(`skael scan`/`capture`/`crack` currently stop at the stub backends), and the
+real on-hardware shakedown.
 
 ## Platform note
 

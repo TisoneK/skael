@@ -49,6 +49,19 @@ follow [Semantic Versioning](https://semver.org/).
   discovery — `Orchestrator::dependencies()` reports which tools are present,
   their versions, and what the workflow can do. See `docs/ORCHESTRATOR.md`.
 - `skael syscheck`: prints the installed toolchain and the workflow it enables.
+- Orchestrator workflow over the proven tools, each step a tested argv builder +
+  output parser behind the `CommandRunner` seam:
+  - **Monitor mode** via `airmon-ng` (`start_monitor`/`stop_monitor`/`check_kill`),
+    parsing the created monitor interface from airmon-ng's output.
+  - **Scan** via `airodump-ng`: `parse_airodump_csv` reads the CSV dump into
+    `Target`s — encryption (incl. WPA2/WPA3 transition and enterprise), channel,
+    band, signal, and per-AP client counts.
+  - **Capture** via `hcxdumptool` → `hcxpcapngtool`, reporting PMKID and
+    EAPOL-pair counts (`CaptureSummary`).
+  - **Deauth** via `aireplay-ng`, gated exactly like the planner — refused
+    without injection or when the AP requires PMF, before a frame is sent.
+  - **Crack** via `hashcat -m 22000` (preferred) or `aircrack-ng`, parsing the
+    recovered passphrase.
 
 ### Fixed
 - Stub backends now return `CaptureError::NotImplemented` (prints the bare
