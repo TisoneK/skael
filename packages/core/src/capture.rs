@@ -14,6 +14,11 @@ pub enum CaptureError {
     Unsupported(String),
     #[error("backend error: {0}")]
     Backend(String),
+    /// An operation that is planned but not yet implemented. Prints the bare
+    /// message (no prefix) so stub output reads as a plain "not yet
+    /// implemented" line rather than a misleading platform/backend error.
+    #[error("{0}")]
+    NotImplemented(String),
 }
 
 /// A platform capture/injection backend.

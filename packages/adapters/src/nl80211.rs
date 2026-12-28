@@ -41,18 +41,22 @@ impl CaptureBackend for Nl80211Backend {
 
     fn probe(&self) -> Result<CapabilityReport, CaptureError> {
         // TODO: query nl80211 (NL80211_CMD_GET_WIPHY) for monitor + injection.
-        Err(CaptureError::Unsupported(
+        Err(CaptureError::NotImplemented(
             "nl80211 probe not yet implemented".into(),
         ))
     }
 
     fn scan(&mut self) -> Result<Vec<Target>, CaptureError> {
         // TODO: trigger NL80211_CMD_TRIGGER_SCAN and parse results.
-        Err(CaptureError::Backend("scan not yet implemented".into()))
+        Err(CaptureError::NotImplemented(
+            "scan not yet implemented".into(),
+        ))
     }
 
     fn capture(&mut self, _target: &Target) -> Result<Handshake, CaptureError> {
         // TODO: channel-lock, capture 4-way / PMKID, export hc22000.
-        Err(CaptureError::Backend("capture not yet implemented".into()))
+        Err(CaptureError::NotImplemented(
+            "capture not yet implemented".into(),
+        ))
     }
 }

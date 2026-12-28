@@ -70,7 +70,13 @@ The engine is ready; it has no radio. This gates everything else.
 - **Channel hopping** plus a **frame capture loop** feeding the existing
   `frame::HandshakeAssembler` and `pmkid_from_radiotap`.
 - Backends in order: `nl80211` (Linux, full capability) first, then `npcap`
-  (Windows, capture-only).
+  (Windows, passive capture only where the driver allows it).
+
+**Hardware reality** (see [`HARDWARE.md`](HARDWARE.md)): monitor mode and
+injection are driver/chipset capabilities. Native Windows on Intel/most built-in
+adapters is managed-only — no capture — so the capture milestone targets Linux
+(`nl80211`), or WSL2 + a supported USB adapter. Confirmed on an Intel AC 9260
+(Windows report, 2026-12-28). This is why P0 is radio-gated on real hardware.
 
 ### P1 — Close the capture → crack loop
 

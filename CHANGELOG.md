@@ -34,6 +34,17 @@ follow [Semantic Versioning](https://semver.org/).
 - `strongest_first` orders scan results by signal; the `scan` command uses it.
 - Windows test runbook under `docs/testing/windows/` for agents to run the build
   and report results back into the repo.
+- `docs/HARDWARE.md`: adapter and platform capability matrix — which OS/adapter
+  combinations give monitor capture and injection, recommended chipsets, and why
+  native Windows (Intel) reports "managed only."
 - Platform backends (`skael-adapters`): `nl80211` (Linux) and `npcap` (Windows)
   foundations.
 - `skael` command line with a `probe` command that reports adapter capability.
+
+### Fixed
+- Stub backends now return `CaptureError::NotImplemented` (prints the bare
+  message) instead of `Unsupported` / `Backend`, which wrongly prefixed the
+  `probe`/`scan` stub output with "backend unavailable on this platform" —
+  misleading, since Npcap *is* available on Windows, the op is just
+  unimplemented. Found by the 2026-12-28 Windows test run (T0.4 / T0.5). Added
+  a regression test pinning the stub message.

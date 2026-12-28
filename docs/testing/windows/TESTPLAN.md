@@ -84,7 +84,14 @@ These need the Npcap `-wifi` device read, which isn't implemented yet. Leave the
 
 ### P1.1 — Npcap + raw-802.11 device
 Confirm Npcap is installed and the adapter exposes a monitor/`-wifi` device.
-Record: adapter model, chipset, driver version, Npcap version.
+Record: adapter model, chipset, driver version, Npcap version. Also run
+`WlanHelper.exe "Wi-Fi" modes` and record what it lists.
+
+**If it reports `managed` only** (expected on Intel and most built-in adapters —
+see [`../../HARDWARE.md`](../../HARDWARE.md)), that is an adapter/driver limit,
+**not** a Skael or Npcap failure: record it as hardware info and mark
+P1.1–P1.5 `BLOCKED`. Native Windows will not capture on that adapter; a
+supported USB adapter (or Linux / WSL2) is required.
 
 ### P1.2 — `probe` reports real capability
 **Expected (future):** `backend: npcap`, an adapter name, `monitor: true`,

@@ -7,12 +7,19 @@ acts on what you find.
 
 ## What Skael can do on Windows today
 
-Native Windows adapters **cannot inject** while in monitor mode, so Skael's
-Windows backend (`npcap`) is **capture-only** by design — deauth and other
-active attacks are a WSL2 + Linux concern, not this host. Full radio capture
-(PMKID / 4-way handshake over Npcap) is **not implemented yet**: the engine,
-parsers, planner and exports are done and testable, but the Npcap device read is
-still a stub. So this runbook has two phases:
+**Most built-in Windows adapters give Skael nothing on the radio.** Intel's
+Windows driver is managed-only by design — no monitor mode, so not even passive
+capture (confirmed on an Intel Wireless-AC 9260: `WlanHelper` reports `managed`
+only). At best, native Windows gives *passive capture* on the narrow set of
+non-Intel adapters whose driver exposes a raw-802.11 device; injection (deauth,
+clientless PMKID) is a WSL2 + Linux concern, never this host. Full capability
+means Linux or WSL2 + a supported USB adapter — see
+[`../../HARDWARE.md`](../../HARDWARE.md).
+
+So the Windows build is really a **build / CLI / planner** target. Full radio
+capture (PMKID / 4-way handshake over Npcap) is also **not implemented yet**:
+the engine, parsers, planner and exports are done and testable, but the Npcap
+device read is still a stub. So this runbook has two phases:
 
 - **Phase 0 — available now:** build, unit tests, and the platform-independent
   engine (`probe`/`scan` report "not yet implemented"; `plan` works fully).
