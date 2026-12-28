@@ -1,7 +1,8 @@
-//! Platform capture backends for Skael.
+//! Skael's platform capture backends.
 //!
-//! Each backend implements [`skael_core::CaptureBackend`]. The trait surface
-//! and backend selection are real; the radio I/O is stubbed (`TODO`).
+//! Each implements [`skael_core::CaptureBackend`]: `nl80211` on Linux (full
+//! capability) and `npcap` on Windows (capture-only). [`default_backend`]
+//! selects the right one for the host.
 
 use skael_core::{CaptureBackend, CaptureError};
 

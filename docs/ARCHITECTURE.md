@@ -1,47 +1,64 @@
 # Skael architecture
 
-## Goal
+Skael is a lightweight, cross-platform wireless auditing tool built around one
+conviction: **the tool should know what the hardware can do, and never pretend
+otherwise.** Everything below follows from that.
 
-A lightweight, cross-platform wireless auditing tool. One Rust engine, one
-native UI, backends that adapt to whatever the radio can actually do.
+## The capability model
 
-## Two-track plan
+A wireless attack is only possible if the adapter supports it. Monitor mode lets
+you see raw 802.11 frames; injection lets you send them. A chipset either exposes
+these or it doesn't — no software changes that.
 
-- **Track A (stopgap):** wrap the existing wifite2 engine in a nice UI for a
-  fast working tool. Inherits Python weight and GPL — a bridge, not the goal.
-- **Track B (this repo):** a ground-up Rust engine with a Tauri UI. Replaces
-  Track A piece by piece. Not derived from wifite source → free licensing.
+So capability is a first-class concept in Skael. Every run begins by probing the
+adapter into a `CapabilityReport`, and every action is offered against what that
+report says — not against what the user hoped for. An adapter that can capture
+but not inject runs in capture-only mode, the user is told, and the deauth-based
+flows simply aren't presented.
 
-## Crates
+## Workspace
 
-- **`skael-core`** — backend-agnostic engine primitives:
-  - `types` — `Target`, `Encryption` (with `handshake_crackable()`), `Handshake`.
-  - `capture::CaptureBackend` — the trait every platform backend implements.
-  - `capability::CapabilityReport` — result of probing an adapter; drives which
-    actions are offered (`capture_only()` when monitor works but injection doesn't).
-  - `scope::Scope` — the authorization allowlist gate for active attacks.
-- **`skael-adapters`** — platform backends implementing `CaptureBackend`:
-  - `nl80211` (Linux, full capability)
-  - `npcap` (Windows, capture-only)
-  - `wsl` (planned — Windows full capability via a bundled Linux engine)
-- **`skael` (cli)** — the binary. `probe` first, then `scan`, then capture.
-- **`ui`** — Tauri shell (Rust core + web frontend). Added once the engine is stable.
+Skael is a Rust workspace, organized as one package per concern:
+
+- **`skael-core`** — the engine, with no platform code: the domain types
+  (`Target`, `Encryption`, `Handshake`), the `CaptureBackend` contract every
+  platform implements, the `CapabilityReport` that drives what's offered, and the
+  `Scope` authorization gate.
+- **`skael-adapters`** — the platform backends: `nl80211` on Linux (full
+  capability), `npcap` on Windows (capture-only), and a Windows full-capability
+  path that runs the Linux engine over a supported USB adapter.
+- **`skael`** — the command-line interface. `probe` first, then `scan`, then
+  capture.
+- **`skael-ui`** — the desktop app, a Tauri shell over the same engine. Chosen
+  for weight: a Tauri bundle is a few megabytes where an Electron one is a hundred.
 
 ## Design principles
 
-1. **Probe before offer.** Never present an attack the adapter can't perform.
-   The capability probe is step zero of every run.
-2. **Scope gate.** Active attacks require an explicit operator allowlist.
-3. **PMKID-first.** Prefer clientless PMKID capture (no deauth) where possible —
-   quieter, and it sidesteps the Windows injection wall for many targets.
-4. **Offload cracking.** Export to hashcat mode 22000 (GPU, cross-platform)
-   rather than reimplementing a cracker.
-5. **Be honest about WPA3.** Surface SAE targets as not-crackable.
+1. **Probe before you offer.** The capability probe is step zero of every run.
+2. **Authorization is a gate, not a disclaimer.** Active attacks require an
+   explicit allowlist of networks the operator is cleared to test. Empty by default.
+3. **Prefer the quiet path.** Clientless PMKID capture is preferred over deauth
+   wherever the target allows it.
+4. **Don't reinvent the cracker.** Captures export to hashcat (mode 22000,
+   GPU-accelerated).
+5. **Tell the truth about WPA3.** SAE defeats offline handshake cracking; Skael
+   surfaces that rather than hiding it.
 
-## Known hard constraints
+## Hardware realities
 
-- Stock phone and native-Windows chipsets do not inject. This is firmware, not
-  software — the Linux backend (native or via WSL2 + a supported USB adapter)
-  is the only full-capability path.
-- WSL2's default kernel lacks the wireless stack; full Windows support will
-  need a **prebuilt kernel + rootfs** shipped with the app, not a user kernel build.
+These are the constraints the design is shaped around:
+
+- **Phones and stock Windows adapters can't inject.** This is firmware, not
+  software. Full capability on Windows comes from running the Linux engine over a
+  supported USB adapter.
+- **The Windows full-capability path ships its own Linux layer** — a prebuilt
+  kernel and rootfs with the wireless stack and driver included, so users never
+  compile anything.
+- **Injection quality varies by chipset and kernel.** Skael verifies injection
+  during the probe rather than assuming it.
+
+## Prior art
+
+Skael stands on the shoulders of the open wireless-security ecosystem —
+aircrack-ng, hcxdumptool, and hashcat chief among them. It reimplements the
+auditing *workflow* with a capability-first, cross-platform design of its own.

@@ -5,9 +5,8 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Skael engine primitives: types, capture trait, capability probe, scope gate"
+description = "The Skael engine: capability model, capture contract, and authorization gate"
 
 [dependencies]
-anyhow.workspace = true
 thiserror.workspace = true
 serde.workspace = true

@@ -1,7 +1,9 @@
-//! `skael-core`: backend-agnostic engine primitives for Skael.
+//! The Skael engine.
 //!
-//! Platform capture backends live in `skael-adapters` and implement
-//! [`capture::CaptureBackend`].
+//! Platform-independent by design: the domain types, the
+//! [`capture::CaptureBackend`] contract every platform implements, adapter
+//! [`capability`] probing, and the [`scope`] authorization gate. The platform
+//! backends themselves live in `skael-adapters`.
 
 pub mod capability;
 pub mod capture;

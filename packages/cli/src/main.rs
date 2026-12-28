@@ -24,7 +24,7 @@ fn main() -> Result<()> {
     match cli.command {
         Command::Probe => probe(),
         Command::Scan => {
-            println!("scan: not yet implemented");
+            println!("Scanning isn't available yet — it lands with the capture backends.");
             Ok(())
         }
     }

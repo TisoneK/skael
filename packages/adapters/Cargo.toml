@@ -5,9 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Skael platform capture backends (nl80211, npcap, …)"
+description = "Skael's wireless capture backends for Linux and Windows"
 
 [dependencies]
 skael-core.workspace = true
-anyhow.workspace = true
-thiserror.workspace = true
